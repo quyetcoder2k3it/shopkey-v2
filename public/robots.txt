@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /cart
+Disallow: /orders
+Disallow: /profile
+Disallow: /recharge
+Disallow: /tickets
+Disallow: /transactions
+Disallow: /favorites
+Disallow: /affiliate
+Disallow: /api-keys
+Disallow: /login
+Disallow: /register
+
+Sitemap: /sitemap.xml
