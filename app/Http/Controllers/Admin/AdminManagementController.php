@@ -104,12 +104,146 @@ class AdminManagementController extends Controller
         return back()->with('success', 'Đã xóa mã giảm giá.');
     }
 
-    public function deposits(): Response
+    public function deposits(Request $request): Response
     {
+        $query = BankInvoice::with(['user:id,name,username,email', 'bank:id,short_name,bank_code'])->latest();
+
+        if ($request->filled('user_id')) {
+            $query->where('user_id', (int) $request->query('user_id'));
+        }
+        if ($request->filled('username')) {
+            $un = trim((string) $request->query('username'));
+            $query->whereHas('user', fn ($q) => $q->where('username', 'like', "%{$un}%"));
+        }
+        if ($request->filled('trans_id')) {
+            $query->where('trans_id', 'like', '%'.trim((string) $request->query('trans_id')).'%');
+        }
+        if ($request->filled('bank')) {
+            $bk = trim((string) $request->query('bank'));
+            $query->whereHas('bank', fn ($q) => $q->where('short_name', 'like', "%{$bk}%")->orWhere('bank_code', 'like', "%{$bk}%"));
+        }
+        if ($request->filled('date')) {
+            $query->whereDate('created_at', (string) $request->query('date'));
+        }
+        $range = (string) $request->query('range', 'all');
+        if ($range === 'today') {
+            $query->whereDate('created_at', today());
+        } elseif ($range === 'week') {
+            $query->where('created_at', '>=', now()->startOfWeek());
+        } elseif ($range === 'month') {
+            $query->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year);
+        }
+
+        $perPage = in_array((int) $request->query('per_page', 10), [10, 20, 50, 100], true)
+            ? (int) $request->query('per_page', 10)
+            : 10;
+
+        // Real monthly daily chart data
+        $now = now();
+        $daysInMonth = $now->daysInMonth;
+        $dailyTotals = BankInvoice::where('status', 'completed')
+            ->whereYear('created_at', $now->year)
+            ->whereMonth('created_at', $now->month)
+            ->selectRaw('DAY(created_at) as d, SUM(amount) as total')
+            ->groupBy('d')
+            ->pluck('total', 'd');
+
+        $chartLabels = [];
+        $chartValues = [];
+        for ($d = 1; $d <= $daysInMonth; $d++) {
+            $chartLabels[] = $d.'/'.$now->format('m/Y');
+            $chartValues[] = (float) ($dailyTotals[$d] ?? 0);
+        }
+
+        $completedBase = BankInvoice::where('status', 'completed');
+        $cronKey = \App\Models\Setting::getValue('acb_cron_key', '');
+        if ($cronKey === '') {
+            $cronKey = bin2hex(random_bytes(8));
+            \App\Models\Setting::setValue('acb_cron_key', $cronKey);
+        }
+
         return Inertia::render('Admin/Deposits', [
-            'invoices' => BankInvoice::with(['user:id,name,username,email', 'bank:id,short_name,bank_code'])->latest()->paginate(15),
+            'invoices' => $query->paginate($perPage)->withQueryString(),
             'banks' => Bank::all(),
+            'monthLabel' => $now->format('m'),
+            'stats' => [
+                'all_time' => (float) (clone $completedBase)->sum('amount'),
+                'this_month' => (float) (clone $completedBase)->whereYear('created_at', $now->year)->whereMonth('created_at', $now->month)->sum('amount'),
+                'this_week' => (float) (clone $completedBase)->where('created_at', '>=', $now->copy()->startOfWeek())->sum('amount'),
+                'today' => (float) (clone $completedBase)->whereDate('created_at', today())->sum('amount'),
+            ],
+            'chart' => [
+                'labels' => $chartLabels,
+                'values' => $chartValues,
+            ],
+            'filters' => [
+                'user_id' => (string) $request->query('user_id', ''),
+                'username' => (string) $request->query('username', ''),
+                'trans_id' => (string) $request->query('trans_id', ''),
+                'bank' => (string) $request->query('bank', ''),
+                'date' => (string) $request->query('date', ''),
+                'per_page' => (string) $perPage,
+                'range' => $range,
+            ],
+            'acbConfig' => [
+                'enabled' => \App\Models\Setting::getValue('acb_enabled', '0') === '1',
+                'username' => \App\Models\Setting::getValue('acb_username', ''),
+                'has_password' => \App\Models\Setting::getValue('acb_password', '') !== '',
+                'account_number' => \App\Models\Setting::getValue('acb_account_number', ''),
+                'client_id' => \App\Models\Setting::getValue('acb_client_id', ''),
+                'cron_key' => $cronKey,
+                'cron_url' => url('/cron/bank/acb?key='.$cronKey),
+                'last_sync_at' => \App\Models\Setting::getValue('acb_last_sync_at', ''),
+                'last_sync_msg' => \App\Models\Setting::getValue('acb_last_sync_msg', ''),
+            ],
         ]);
+    }
+
+    public function saveAcbConfig(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'enabled' => ['boolean'],
+            'username' => ['nullable', 'string', 'max:120'],
+            'password' => ['nullable', 'string', 'max:120'],
+            'account_number' => ['nullable', 'string', 'max:60'],
+            'client_id' => ['nullable', 'string', 'max:160'],
+            'cron_key' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        \App\Models\Setting::setValue('acb_enabled', ($data['enabled'] ?? false) ? '1' : '0');
+        \App\Models\Setting::setValue('acb_username', trim((string) ($data['username'] ?? '')));
+        \App\Models\Setting::setValue('acb_account_number', trim((string) ($data['account_number'] ?? '')));
+        \App\Models\Setting::setValue('acb_client_id', trim((string) ($data['client_id'] ?? '')));
+        if (! empty($data['password'])) {
+            \App\Models\Setting::setValue('acb_password', $data['password']);
+        }
+        if (! empty($data['cron_key'])) {
+            \App\Models\Setting::setValue('acb_cron_key', trim($data['cron_key']));
+        }
+
+        return back()->with('success', 'Đã lưu cấu hình Auto Nạp ACB.');
+    }
+
+    public function testAcb(): RedirectResponse
+    {
+        try {
+            $txs = app(\App\Services\AcbService::class)->getTransactions(5);
+
+            return back()->with('success', 'Kết nối ACB thành công! Đã đọc được '.count($txs).' giao dịch gần nhất.');
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function syncAcb(): RedirectResponse
+    {
+        try {
+            $result = app(\App\Services\AcbService::class)->syncDeposits($this->orderService);
+
+            return back()->with('success', $result['message']);
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Đồng bộ ACB thất bại: '.$e->getMessage());
+        }
     }
 
     public function approveDeposit(BankInvoice $invoice): RedirectResponse

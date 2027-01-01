@@ -44,6 +44,10 @@ class HandleInertiaRequests extends Middleware
             ->orderBy('sort_order')
             ->get();
 
+        $navProducts = \App\Models\Product::where('status', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug', 'category_id']);
+
         $languages = Language::where('status', true)->orderByDesc('is_default')->get(['id', 'name', 'code', 'flag', 'is_default']);
         $currencies = Currency::where('status', true)->orderByDesc('is_default')->get(['id', 'name', 'code', 'symbol_left', 'symbol_right', 'rate', 'is_default']);
 
@@ -85,6 +89,7 @@ class HandleInertiaRequests extends Middleware
                 'pending_reviews' => \App\Models\ProductReview::where('is_approved', false)->count(),
             ] : ['pending_orders' => 0, 'pending_reviews' => 0],
             'navCategories' => $navCategories,
+            'navProducts' => $navProducts,
             'languages' => $languages,
             'activeLanguage' => $activeLanguage,
             'currencies' => $currencies,

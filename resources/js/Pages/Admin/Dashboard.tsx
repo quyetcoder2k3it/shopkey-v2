@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import {
     AlertTriangle,
@@ -10,6 +11,7 @@ import {
     TrendingUp,
 } from 'lucide-react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
+import { ArcChartWrapper } from '@/components/ArcChartWrapper';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -39,7 +41,8 @@ export default function AdminDashboard({
     recentOrders: { id: number; trans_id: string; product_name: string; final_amount: number; status: string; created_at: string; user?: { username: string } }[];
     recentTransactions: { id: number; description: string; amount_change: number; created_at: string; user?: { username: string } }[];
 }) {
-    const maxRev = Math.max(...chartData.map((d) => d.revenue), 1);
+    const [chartType, setChartType] = useState<'bar' | 'area' | 'line'>('bar');
+    const [chartMetric, setChartMetric] = useState<'revenue' | 'orders'>('revenue');
 
     return (
         <AdminLayout title="Dashboard">
@@ -125,39 +128,66 @@ export default function AdminDashboard({
                     ))}
                 </div>
 
-                {/* 4. Chart & Recent Activity */}
+                {/* 4. Chart & Recent Activity (Powered by @arclux/arc-ui <arc-chart>) */}
                 <Card>
-                    <CardHeader className="flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-[14px] font-bold uppercase tracking-wide">Biểu đồ doanh thu 7 ngày</CardTitle>
-                        <span className="text-xs text-muted-foreground">VNĐ</span>
+                    <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 pb-2">
+                        <CardTitle className="text-[14px] font-bold uppercase tracking-wide">
+                            Biểu đồ doanh thu 7 ngày
+                        </CardTitle>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <div className="inline-flex rounded-lg border border-border bg-muted/50 p-0.5 text-xs">
+                                {(['revenue', 'orders'] as const).map((m) => (
+                                    <button
+                                        key={m}
+                                        type="button"
+                                        onClick={() => setChartMetric(m)}
+                                        className={`rounded-md px-2.5 py-1 font-semibold transition-colors cursor-pointer ${
+                                            chartMetric === m
+                                                ? 'bg-background text-[#845adf] shadow-xs'
+                                                : 'text-muted-foreground hover:text-foreground'
+                                        }`}
+                                    >
+                                        {m === 'revenue' ? 'Doanh thu' : 'Số đơn'}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="inline-flex rounded-lg border border-border bg-muted/50 p-0.5 text-xs">
+                                {(['bar', 'area', 'line'] as const).map((t) => (
+                                    <button
+                                        key={t}
+                                        type="button"
+                                        onClick={() => setChartType(t)}
+                                        className={`rounded-md px-2.5 py-1 font-semibold uppercase transition-colors cursor-pointer ${
+                                            chartType === t
+                                                ? 'bg-[#845adf] text-white shadow-xs'
+                                                : 'text-muted-foreground hover:text-foreground'
+                                        }`}
+                                    >
+                                        {t}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
                     </CardHeader>
                     <CardContent>
-                        <div className="grid grid-cols-7 gap-3 items-end h-48 pt-6 border-b border-border pb-3">
-                            {chartData.map((d, i) => {
-                                const h = d.revenue > 0 ? Math.max(12, Math.round((d.revenue / maxRev) * 100)) : 4;
-                                return (
-                                    <div key={i} className="group flex flex-col items-center gap-2 h-full justify-end">
-                                        <div className="text-[10px] font-semibold text-[#845adf] opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                                            {formatCurrency(d.revenue)}
-                                        </div>
-                                        <div
-                                            className={`w-full max-w-12 rounded-t-[6px] transition-all ${d.revenue > 0 ? 'bg-[#845adf] hover:bg-[#6e42d1]' : 'bg-muted'}`}
-                                            style={{ height: `${h}%` }}
-                                        />
-                                        <div className="text-center leading-tight">
-                                            <div className="text-xs font-semibold">{d.date}</div>
-                                            <div className="text-[10px] text-muted-foreground">{d.orders} đơn</div>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
+                        <ArcChartWrapper
+                            type={chartType}
+                            height={250}
+                            labels={chartData.map((d) => d.date)}
+                            series={[
+                                chartMetric === 'revenue'
+                                    ? { label: 'Doanh thu', data: chartData.map((d) => Number(d.revenue) || 0) }
+                                    : { label: 'Số đơn hàng', data: chartData.map((d) => Number(d.orders) || 0) },
+                            ]}
+                            valueFormat={chartMetric === 'revenue' ? 'currency' : 'number'}
+                            currency="VND"
+                        />
                     </CardContent>
                 </Card>
 
-                <div className="grid gap-4 xl:grid-cols-2">
-                    <Card>
-                        <CardHeader className="flex-row items-center justify-between pb-2">
+                <div className="grid gap-4 xl:grid-cols-2 items-stretch">
+                    <Card className="overflow-hidden flex flex-col">
+                        <CardHeader className="flex-row items-center justify-between pb-3 border-b border-border/60">
                             <CardTitle className="text-[14px] font-bold uppercase">Đơn hàng gần đây</CardTitle>
                             <Link href="/admin/orders" className="text-xs font-semibold text-[#845adf] hover:underline flex items-center gap-1">
                                 Xem tất cả <ArrowRight className="size-3" />
@@ -173,20 +203,28 @@ export default function AdminDashboard({
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {recentOrders.map((o) => (
-                                    <TableRow key={o.id}>
-                                        <TableCell className="font-mono text-xs font-semibold text-[#845adf]">{o.trans_id}</TableCell>
-                                        <TableCell className="text-sm font-medium">{o.user?.username}</TableCell>
-                                        <TableCell className="font-bold text-[#dc2626]">{formatCurrency(o.final_amount)}</TableCell>
-                                        <TableCell><Badge variant={getStatusVariant(o.status)}>{getStatusLabel(o.status)}</Badge></TableCell>
+                                {recentOrders.length === 0 ? (
+                                    <TableRow>
+                                        <TableCell colSpan={4} className="py-10 text-center text-xs text-muted-foreground">
+                                            Chưa có đơn hàng nào.
+                                        </TableCell>
                                     </TableRow>
-                                ))}
+                                ) : (
+                                    recentOrders.map((o) => (
+                                        <TableRow key={o.id}>
+                                            <TableCell className="font-mono text-xs font-semibold text-[#845adf]">{o.trans_id}</TableCell>
+                                            <TableCell className="text-sm font-medium">{o.user?.username}</TableCell>
+                                            <TableCell className="font-bold text-[#dc2626]">{formatCurrency(o.final_amount)}</TableCell>
+                                            <TableCell><Badge variant={getStatusVariant(o.status)}>{getStatusLabel(o.status)}</Badge></TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
                             </TableBody>
                         </Table>
                     </Card>
 
-                    <Card>
-                        <CardHeader className="flex-row items-center justify-between pb-2">
+                    <Card className="overflow-hidden flex flex-col">
+                        <CardHeader className="flex-row items-center justify-between pb-3 border-b border-border/60">
                             <CardTitle className="text-[14px] font-bold uppercase">Biến động số dư gần đây</CardTitle>
                             <Link href="/admin/transactions" className="text-xs font-semibold text-[#845adf] hover:underline flex items-center gap-1">
                                 Xem tất cả <ArrowRight className="size-3" />
@@ -201,18 +239,26 @@ export default function AdminDashboard({
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {recentTransactions.map((t) => (
-                                    <TableRow key={t.id}>
-                                        <TableCell className="font-medium text-sm">{t.user?.username}</TableCell>
-                                        <TableCell>
-                                            <div className="text-xs max-w-xs truncate">{t.description}</div>
-                                            <div className="text-[10px] text-muted-foreground">{formatDate(t.created_at)}</div>
-                                        </TableCell>
-                                        <TableCell className={`text-right font-bold text-xs whitespace-nowrap ${t.amount_change >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                                            {t.amount_change >= 0 ? '+' : ''}{formatCurrency(t.amount_change)}
+                                {recentTransactions.length === 0 ? (
+                                    <TableRow>
+                                        <TableCell colSpan={3} className="py-10 text-center text-xs text-muted-foreground">
+                                            Chưa có biến động số dư nào.
                                         </TableCell>
                                     </TableRow>
-                                ))}
+                                ) : (
+                                    recentTransactions.map((t) => (
+                                        <TableRow key={t.id}>
+                                            <TableCell className="font-medium text-sm">{t.user?.username}</TableCell>
+                                            <TableCell>
+                                                <div className="text-xs max-w-xs truncate">{t.description}</div>
+                                                <div className="text-[10px] text-muted-foreground">{formatDate(t.created_at)}</div>
+                                            </TableCell>
+                                            <TableCell className={`text-right font-bold text-xs whitespace-nowrap ${t.amount_change >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                                                {t.amount_change >= 0 ? '+' : ''}{formatCurrency(t.amount_change)}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
                             </TableBody>
                         </Table>
                     </Card>

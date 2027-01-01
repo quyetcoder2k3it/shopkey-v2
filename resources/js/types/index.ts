@@ -122,6 +122,7 @@ export interface PageProps {
     counts: { cart: number; favorites: number; tickets: number };
     adminBadges?: { pending_orders: number; pending_reviews: number };
     navCategories: Category[];
+    navProducts?: { id: number; name: string; slug: string; category_id?: number | null }[];
     languages?: LanguageItem[];
     activeLanguage?: LanguageItem | null;
     currencies?: CurrencyItem[];

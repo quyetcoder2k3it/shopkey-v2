@@ -9,7 +9,7 @@ class BankInvoice extends Model
 {
     protected $fillable = [
         'trans_id', 'user_id', 'bank_id', 'amount', 'received',
-        'transfer_content', 'status', 'note', 'completed_at',
+        'transfer_content', 'status', 'api_tid', 'note', 'completed_at',
     ];
 
     protected function casts(): array

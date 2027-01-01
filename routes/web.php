@@ -21,6 +21,22 @@ use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+// Auto Deposit ACB Cron Job (Native ACB Mobile API)
+Route::get('/cron/bank/acb', function (Request $request) {
+    $expectedKey = \App\Models\Setting::getValue('acb_cron_key', '');
+    if ($expectedKey !== '' && $request->query('key') !== $expectedKey) {
+        return response()->json(['status' => 'error', 'message' => 'Key cron không hợp lệ.'], 403);
+    }
+
+    try {
+        $result = app(\App\Services\AcbService::class)->syncDeposits(app(\App\Services\OrderService::class));
+
+        return response()->json(['status' => 'success', ...$result]);
+    } catch (\Throwable $e) {
+        return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
+    }
+})->name('cron.bank.acb');
+
 // Dynamic SEO Sitemap XML
 Route::get('/sitemap.xml', function () {
     $urls = collect([
@@ -227,6 +243,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/deposits', [AdminManagementController::class, 'deposits'])->name('deposits.index');
     Route::post('/deposits/{invoice}/approve', [AdminManagementController::class, 'approveDeposit'])->name('deposits.approve');
     Route::post('/deposits/{invoice}/reject', [AdminManagementController::class, 'rejectDeposit'])->name('deposits.reject');
+    Route::post('/deposits/acb/config', [AdminManagementController::class, 'saveAcbConfig'])->name('deposits.acb.config');
+    Route::post('/deposits/acb/test', [AdminManagementController::class, 'testAcb'])->name('deposits.acb.test');
+    Route::post('/deposits/acb/sync', [AdminManagementController::class, 'syncAcb'])->name('deposits.acb.sync');
     Route::post('/banks', [AdminManagementController::class, 'storeBank'])->name('banks.store');
     Route::delete('/banks/{bank}', [AdminManagementController::class, 'deleteBank'])->name('banks.destroy');
 

@@ -47,7 +47,17 @@ export default function Recharge({ banks, invoices }: { banks: Bank[]; invoices:
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.post('/recharge/bank', { preserveScroll: true });
+        if (!form.data.bank_id) {
+            toast.error('Chưa có ngân hàng nào được cấu hình để nạp tiền.');
+            return;
+        }
+        form.post('/recharge/bank', {
+            preserveScroll: true,
+            onError: (errors) => {
+                const first = Object.values(errors)[0];
+                if (first) toast.error(String(first));
+            },
+        });
     };
 
     const copy = (val: string, label: string) => {
@@ -95,7 +105,11 @@ export default function Recharge({ banks, invoices }: { banks: Bank[]; invoices:
                                         Ngân hàng hỗ trợ VietQR
                                     </Label>
                                     <div className="grid gap-2.5">
-                                        {banks.map((b) => {
+                                        {banks.length === 0 ? (
+                                            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
+                                                Hiện chưa có tài khoản ngân hàng nào được cấu hình. Admin vui lòng vào <strong>/admin/deposits → CẤU HÌNH → Tài khoản ngân hàng</strong> để thêm ngân hàng VietQR (VD: ACB, MB, VCB).
+                                            </div>
+                                        ) : banks.map((b) => {
                                             const active = String(b.id) === String(form.data.bank_id);
                                             return (
                                                 <button
@@ -168,7 +182,7 @@ export default function Recharge({ banks, invoices }: { banks: Bank[]; invoices:
                                     type="submit"
                                     size="lg"
                                     className="w-full h-11 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-semibold shadow-sm"
-                                    disabled={form.processing}
+                                    disabled={form.processing || banks.length === 0}
                                 >
                                     <QrCode className="size-4" /> Tạo hóa đơn & Mã VietQR
                                 </Button>

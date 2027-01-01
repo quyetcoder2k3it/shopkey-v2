@@ -1,0 +1,1 @@
+import{w as e}from"./format-DnUlS8QR.js";var t={name:`users`,size:24,node:[[`path`,{d:`M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1`,key:`16ro1p`}],[`path`,{d:`M22 16v-1a3 3 0 0 0-3-3h-4`,key:`j6av0a`}],[`circle`,{cx:`16`,cy:`5`,r:`3`,key:`d1l1v`}],[`circle`,{cx:`8`,cy:`11`,r:`3`,key:`3fx3ll`}]]};t.node;var n=e(t);export{n as t};

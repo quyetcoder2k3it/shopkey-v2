@@ -36,7 +36,7 @@ declare global {
 }
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
-    const { auth, counts, navCategories, languages = [], activeLanguage, currencies = [], activeCurrency, siteSettings, flash } = usePage<PageProps>().props;
+    const { auth, counts, navCategories, navProducts = [], languages = [], activeLanguage, currencies = [], activeCurrency, siteSettings, flash } = usePage<PageProps>().props;
     const [dark, setDark] = useState(false);
     const [mobileMenu, setMobileMenu] = useState(false);
     const [keyword, setKeyword] = useState('');
@@ -45,6 +45,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     const [userMenuOpen, setUserMenuOpen] = useState(false);
     const [langOpen, setLangOpen] = useState(false);
     const [curOpen, setCurOpen] = useState(false);
+    const [productsOpen, setProductsOpen] = useState(false);
+    const [navProdFilter, setNavProdFilter] = useState('');
+
+    const filteredNavProducts = navProdFilter.trim()
+        ? navProducts.filter((p) => p.name.toLowerCase().includes(navProdFilter.trim().toLowerCase()))
+        : navProducts;
 
     // Sync active currency globally so every formatCurrency() converts automatically
     setActiveCurrency(activeCurrency);
@@ -426,9 +432,70 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 <nav className="hidden border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 lg:block">
                     <div className="mx-auto flex h-12 max-w-[1280px] items-center justify-between px-4 text-[13.5px] font-medium text-slate-600 dark:text-slate-300">
                         <div className="flex items-center gap-1">
-                            <Link href="/products" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#2563eb] transition-colors">
-                                <LayoutGrid className="size-4" /> Sản phẩm
-                            </Link>
+                            <div className="relative">
+                                <button
+                                    type="button"
+                                    onClick={() => setProductsOpen((v) => !v)}
+                                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors cursor-pointer ${
+                                        productsOpen
+                                            ? 'bg-[var(--sk-primary-soft)] text-[var(--sk-primary)] font-semibold'
+                                            : 'hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[var(--sk-primary)]'
+                                    }`}
+                                >
+                                    <LayoutGrid className="size-4" />
+                                    Sản phẩm
+                                    <ChevronDown className={`size-3.5 transition-transform ${productsOpen ? 'rotate-180' : ''}`} />
+                                </button>
+
+                                {productsOpen && (
+                                    <>
+                                        <div className="fixed inset-0 z-40" onClick={() => setProductsOpen(false)} />
+                                        <div className="absolute left-0 top-full z-50 mt-2 w-[620px] overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl">
+                                            <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 p-3">
+                                                <div className="relative flex-1">
+                                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-slate-400" />
+                                                    <input
+                                                        type="text"
+                                                        value={navProdFilter}
+                                                        onChange={(e) => setNavProdFilter(e.target.value)}
+                                                        placeholder={`Tìm nhanh trong ${navProducts.length} sản phẩm...`}
+                                                        className="h-9 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-8 pr-3 text-xs outline-none focus:border-[var(--sk-primary)] focus:bg-white"
+                                                    />
+                                                </div>
+                                                <Link
+                                                    href="/products"
+                                                    onClick={() => setProductsOpen(false)}
+                                                    className="shrink-0 rounded-xl sk-primary-bg px-3 py-2 text-xs font-semibold text-white"
+                                                >
+                                                    Xem tất cả ({navProducts.length})
+                                                </Link>
+                                            </div>
+
+                                            <div className="max-h-[360px] overflow-y-auto p-2 light-scroll">
+                                                {filteredNavProducts.length === 0 ? (
+                                                    <div className="py-10 text-center text-xs text-slate-400">
+                                                        Không tìm thấy sản phẩm phù hợp.
+                                                    </div>
+                                                ) : (
+                                                    <div className="grid grid-cols-2 gap-1">
+                                                        {filteredNavProducts.map((p) => (
+                                                            <Link
+                                                                key={p.id}
+                                                                href={`/products/${p.slug}`}
+                                                                onClick={() => setProductsOpen(false)}
+                                                                className="rounded-lg px-3 py-2 text-[12.5px] font-medium text-slate-700 dark:text-slate-200 truncate transition-colors hover:bg-[var(--sk-primary-soft)] hover:text-[var(--sk-primary)]"
+                                                                title={p.name}
+                                                            >
+                                                                {p.name}
+                                                            </Link>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
                             <Link href="/recharge" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#2563eb] transition-colors">
                                 <Wallet className="size-4" /> Nạp tiền
                                 <span className="rounded border border-[var(--sk-primary)]/30 sk-primary-soft px-1.5 py-0.2 text-[9px] font-bold">HOT</span>

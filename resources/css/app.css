@@ -127,6 +127,11 @@
 .sidebar-scroll::-webkit-scrollbar-track {
     background: transparent;
 }
+.sidebar-scroll::-webkit-scrollbar-button {
+    display: none;
+    height: 0;
+    width: 0;
+}
 .sidebar-scroll::-webkit-scrollbar-thumb {
     background-color: rgba(163, 174, 209, 0.32);
     border-radius: 9999px;
@@ -156,6 +161,47 @@
 }
 .light-scroll::-webkit-scrollbar-thumb:hover {
     background-color: rgba(100, 116, 139, 0.65);
+}
+
+/* @arclux/arc-ui <arc-chart> light & dark tokens */
+arc-chart {
+    --chart-1: #845adf;
+    --chart-2: #0ab39c;
+    --chart-3: #2563eb;
+    --chart-4: #f59e0b;
+    --chart-5: #e6533c;
+    --chart-6: #65a30d;
+    --border-subtle: #e2e8f0;
+    --border-default: #cbd5e1;
+    --surface-raised: #ffffff;
+    --surface-overlay: #ffffff;
+    --text-primary: #0f172a;
+    --text-primary-rgb: 15, 23, 42;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --font-body: 'Be Vietnam Pro', system-ui, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --_text-xs: 11px;
+    --radius-xs: 3px;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 16px;
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+    --z-tooltip: 50;
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark arc-chart {
+    --border-subtle: #1e293b;
+    --border-default: #334155;
+    --surface-raised: #0f172a;
+    --surface-overlay: #1e293b;
+    --text-primary: #f1f5f9;
+    --text-primary-rgb: 241, 245, 249;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
 }
 
 /* Dynamic storefront theme driven by /admin/settings?tab=color */

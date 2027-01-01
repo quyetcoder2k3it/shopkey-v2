@@ -146,7 +146,7 @@ export function AdminLayout({ title, children }: { title?: string; children: Rea
                 </button>
             </div>
 
-            <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5 sidebar-scroll">
+            <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-4 space-y-5 sidebar-scroll">
                 {/* Collapsible SHOPKEY Menu Group (matches original PHP sidebar) */}
                 <div className="space-y-1">
                     <button
@@ -228,7 +228,7 @@ export function AdminLayout({ title, children }: { title?: string; children: Rea
                 ))}
             </nav>
 
-            <div className="border-t border-white/[0.07] p-3">
+            <div className="shrink-0 border-t border-white/[0.07] bg-[#0c1430] p-3">
                 <Link
                     href="/"
                     className="flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-[13px] font-medium text-[#a3aed1] hover:bg-white/[0.05] hover:text-white transition-colors"
@@ -240,22 +240,22 @@ export function AdminLayout({ title, children }: { title?: string; children: Rea
     );
 
     return (
-        <div className="min-h-screen flex bg-[#f4f6fb] dark:bg-[#0f172a] text-foreground">
-            {/* Exact Ynex Dark Navy Sidebar */}
-            <aside className="hidden w-[244px] shrink-0 flex-col bg-gradient-to-b from-[#111c43] via-[#10193b] to-[#0c1430] lg:flex sticky top-0 h-screen shadow-xl">
+        <div className="min-h-screen w-full bg-[#f4f6fb] dark:bg-[#0f172a] text-foreground">
+            {/* Fixed Ynex Dark Navy Sidebar (always full viewport height) */}
+            <aside className="fixed inset-y-0 left-0 z-30 hidden w-[244px] flex-col overflow-hidden bg-gradient-to-b from-[#111c43] via-[#10193b] to-[#0c1430] lg:flex shadow-xl">
                 <SidebarContent />
             </aside>
 
             {mobileOpen && (
                 <div className="fixed inset-0 z-50 flex lg:hidden">
                     <div className="fixed inset-0 bg-black/50 backdrop-blur-xs" onClick={() => setMobileOpen(false)} />
-                    <aside className="relative z-10 flex w-[244px] flex-col bg-gradient-to-b from-[#111c43] to-[#0c1430] shadow-2xl">
+                    <aside className="relative z-10 flex w-[244px] h-full flex-col overflow-hidden bg-gradient-to-b from-[#111c43] to-[#0c1430] shadow-2xl">
                         <SidebarContent />
                     </aside>
                 </div>
             )}
 
-            <div className="flex flex-1 flex-col min-w-0">
+            <div className="flex min-h-screen min-w-0 flex-col lg:pl-[244px]">
                 <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between gap-4 border-b border-border/80 bg-card/95 backdrop-blur-md px-4 md:px-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
                     <div className="flex items-center gap-3 min-w-0">
                         <button
